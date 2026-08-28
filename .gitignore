@@ -1,0 +1,61 @@
+# ===== Project Documentation (Local) =====
+HANDOFF.md
+AGENTS.md
+PANDUAN-RUN-PROYEK.txt
+*.md.local
+docs/local/
+
+# ===== Build Outputs =====
+build_output.txt
+test.pdf
+
+# ===== Local Scripts =====
+run-*.cmd
+stop-*.cmd
+switch-project.ps1
+
+# ===== Environment & Secrets =====
+.env
+.env.local
+.env.*.local
+*.env
+*.key
+*.pem
+secrets/
+
+# ===== Logs =====
+logs/
+*.log
+*.err.log
+
+# ===== Dependencies =====
+node_modules/
+vendor/
+approve/vendor/
+ViewApprove/node_modules/
+
+# ===== Build Directories =====
+ViewApprove/dist/
+ViewApprove/build/
+ViewApprove/.vite/
+
+# ===== OS/IDE =====
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ===== Temp/Cache =====
+*.tmp
+*.temp
+temp/
+.cache/
+*.cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.coverage/
