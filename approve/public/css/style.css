@@ -19,7 +19,12 @@ html {
     width: 100%;
     max-width: 100%;
     overflow-x: hidden;
+    font-size: 17px;
     background: var(--bg-light);
+}
+
+@media (min-width: 768px) {
+    html { font-size: 18px; }
 }
 
 body {
@@ -55,7 +60,7 @@ body {
     min-height: 44px;
     text-decoration: none;
     font-weight: 700;
-    font-size: 1.25rem;
+    font-size: 1.75rem;
     color: var(--primary);
 }
 
@@ -77,7 +82,7 @@ body {
     color: #fff;
     border-radius: 999px;
     padding: 4px 12px;
-    font-size: 0.75rem;
+    font-size: 1.35rem;
     text-transform: uppercase;
     letter-spacing: .03em;
 }
@@ -118,7 +123,7 @@ body {
 }
 
 .auth-title {
-    font-size: 1.5rem;
+    font-size: 2.1rem;
     margin: 0 0 16px;
 }
 
@@ -126,7 +131,7 @@ body {
     border-radius: 10px;
     padding: 12px 14px;
     margin-bottom: 16px;
-    font-size: 0.875rem;
+    font-size: 1.5rem;
 }
 
 .alert ul {
@@ -148,7 +153,7 @@ body {
     display: block;
     margin-bottom: 6px;
     font-weight: 500;
-    font-size: 0.875rem;
+    font-size: 1.5rem;
 }
 
 .field input,
@@ -157,7 +162,7 @@ body {
     width: 100%;
     box-sizing: border-box;
     padding: 12px 14px;
-    font-size: 1rem;
+    font-size: 1.6rem;
     border: 1px solid #cbd5e1;
     border-radius: 10px;
     background: #fff;
@@ -171,10 +176,40 @@ body {
     outline-offset: 1px;
 }
 
+/* Bootstrap-like form classes */
+.form-label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+    font-size: 1.5rem;
+}
+
+.form-control {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 48px;
+    padding: 12px 14px;
+    font-size: 1.6rem;
+    font-family: inherit;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #fff;
+    color: inherit;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.form-control:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+    border-color: var(--primary);
+}
+
 .hint {
     display: block;
     margin-top: 4px;
-    font-size: 0.75rem;
+    font-size: 1.35rem;
     color: var(--muted);
 }
 
@@ -189,7 +224,7 @@ body {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.875rem;
+    font-size: 1.5rem;
     min-height: 44px;
 }
 
@@ -207,7 +242,7 @@ body {
     padding: 0 18px;
     border: none;
     border-radius: 10px;
-    font-size: 1rem;
+    font-size: 1.55rem;
     font-weight: 600;
     cursor: pointer;
     text-decoration: none;
@@ -241,7 +276,7 @@ body {
 .auth-switch {
     text-align: center;
     margin: 18px 0 0;
-    font-size: 0.875rem;
+    font-size: 1.5rem;
 }
 
 .auth-switch a {
@@ -253,7 +288,7 @@ body {
 }
 
 .dashboard-title {
-    font-size: 1.6rem;
+    font-size: 2.2rem;
     margin: 0 0 4px;
 }
 
@@ -279,7 +314,7 @@ body {
     padding: 0 14px;
     border-radius: 10px;
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: 1.5rem;
     color: var(--muted);
     text-decoration: none;
 }
@@ -299,12 +334,12 @@ body {
 }
 
 .page-title {
-    font-size: 1.4rem;
+    font-size: 2.1rem;
     margin: 0;
 }
 
 .section-title {
-    font-size: 1.1rem;
+    font-size: 1.7rem;
     margin: 20px 0 10px;
 }
 
@@ -318,7 +353,7 @@ body {
 }
 
 .category-title {
-    font-size: 0.9rem;
+    font-size: 1.4rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--brand);
@@ -339,14 +374,14 @@ body {
 }
 
 .card-title {
-    font-size: 1.1rem;
+    font-size: 1.7rem;
     margin: 0;
 }
 
 .card-desc {
     color: var(--muted);
     margin: 4px 0 0;
-    font-size: 0.85rem;
+    font-size: 1.45rem;
 }
 
 .card-actions {
@@ -361,7 +396,7 @@ body {
     align-items: center;
     padding: 4px 12px;
     border-radius: 999px;
-    font-size: 0.75rem;
+    font-size: 1.35rem;
     font-weight: 600;
     flex-shrink: 0;
 }
@@ -411,7 +446,7 @@ a[class="btn"] {
 .btn-sm {
     min-height: 40px;
     padding: 0 12px;
-    font-size: 0.875rem;
+    font-size: 1.45rem;
     background: #eff6ff;
     color: var(--primary);
     border: 1px solid #bfdbfe;
@@ -426,7 +461,7 @@ a[class="btn"] {
     background: none;
     border: none;
     color: var(--danger-text);
-    font-size: 0.8rem;
+    font-size: 1.4rem;
     text-decoration: underline;
     cursor: pointer;
     min-height: 40px;
@@ -450,7 +485,7 @@ a[class="btn"] {
     gap: 8px;
     padding: 8px 0;
     border-bottom: 1px solid #e2e8f0;
-    font-size: 0.9rem;
+    font-size: 1.5rem;
 }
 
 .sub-form {
@@ -463,7 +498,7 @@ a[class="btn"] {
     flex: 1;
     min-width: 0;
     padding: 12px 14px;
-    font-size: 1rem;
+    font-size: 1.6rem;
     border: 1px solid #cbd5e1;
     border-radius: 10px;
 }
@@ -480,7 +515,7 @@ a[class="btn"] {
     border: 1px solid #e2e8f0;
     border-radius: 8px;
     padding: 4px 10px;
-    font-size: 0.8rem;
+    font-size: 1.4rem;
 }
 
 .fieldset {
@@ -492,7 +527,7 @@ a[class="btn"] {
 
 .fieldset legend {
     font-weight: 600;
-    font-size: 0.95rem;
+    font-size: 1.55rem;
     padding: 0 6px;
 }
 
@@ -507,7 +542,7 @@ a[class="btn"] {
 
 .empty-sm {
     color: var(--muted);
-    font-size: 0.85rem;
+    font-size: 1.45rem;
     padding: 4px 0;
 }
 
@@ -520,13 +555,13 @@ a[class="btn"] {
 
 .detail-list dt {
     font-weight: 600;
-    font-size: 0.85rem;
+    font-size: 1.45rem;
     color: var(--muted);
 }
 
 .detail-list dd {
     margin: 0 0 8px;
-    font-size: 0.95rem;
+    font-size: 1.55rem;
 }
 
 .atasan-list {
@@ -542,7 +577,7 @@ a[class="btn"] {
     gap: 8px;
     padding: 8px 0;
     border-bottom: 1px solid #e2e8f0;
-    font-size: 0.9rem;
+    font-size: 1.5rem;
 }
 
 .atasan-row {
@@ -651,7 +686,7 @@ a[class="btn"] {
     background: #eff6ff;
     border: 1px solid #bfdbfe;
     color: var(--primary);
-    font-size: 0.75rem;
+    font-size: 1.35rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -667,12 +702,12 @@ a[class="btn"] {
 
 .section-title {
     margin: 0 0 2px;
-    font-size: 1.05rem;
+    font-size: 1.65rem;
 }
 
 .section-sub {
     margin: 0;
-    font-size: 0.85rem;
+    font-size: 1.45rem;
     color: var(--muted);
 }
 
@@ -739,14 +774,14 @@ a[class="btn"] {
 }
 
 .atasan-meta strong {
-    font-size: 0.875rem;
+    font-size: 1.5rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .atasan-meta small {
-    font-size: 0.72rem;
+    font-size: 1.32rem;
     color: var(--muted);
     white-space: nowrap;
     overflow: hidden;
@@ -811,7 +846,7 @@ a[class="btn"] {
     min-height: 48px;
     box-sizing: border-box;
     padding: 12px 48px 12px 42px;
-    font-size: 1rem;
+    font-size: 1.6rem;
     font-family: inherit;
     border: 1.5px solid #cbd5e1;
     border-radius: 14px;
@@ -873,7 +908,7 @@ a[class="btn"] {
     background: #eff6ff;
     border: 1px solid #bfdbfe;
     color: var(--primary);
-    font-size: 0.78rem;
+    font-size: 1.38rem;
     font-weight: 600;
     white-space: nowrap;
 }
@@ -907,7 +942,7 @@ a[class="btn"] {
 .access-table thead th {
     background: #f8fafc;
     color: var(--muted);
-    font-size: 0.72rem;
+    font-size: 1.32rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -939,7 +974,7 @@ tr.category-row > td {
 }
 
 .category-name {
-    font-size: 0.95rem;
+    font-size: 1.55rem;
     text-transform: uppercase;
     letter-spacing: 0.03em;
 }
@@ -1030,13 +1065,13 @@ tr.category-row > td {
     border-radius: 9px;
     background: linear-gradient(135deg, #60a5fa, #2563eb);
     color: #fff;
-    font-size: 0.85rem;
+    font-size: 1.45rem;
     font-weight: 700;
 }
 
 .app-name {
     font-weight: 700;
-    font-size: 0.9rem;
+    font-size: 1.5rem;
 }
 
 .app-count {
@@ -1049,7 +1084,7 @@ tr.category-row > td {
     background: #f1f5f9;
     border: 1px solid #e2e8f0;
     color: var(--muted);
-    font-size: 0.72rem;
+    font-size: 1.32rem;
     font-weight: 600;
 }
 
@@ -1068,12 +1103,12 @@ tr.category-row > td {
 }
 
 .cell-app {
-    font-size: 0.82rem;
+    font-size: 1.42rem;
     color: var(--muted);
 }
 
 .cell-sub {
-    font-size: 0.9rem;
+    font-size: 1.5rem;
     font-weight: 500;
 }
 
@@ -1092,14 +1127,14 @@ tr.category-row > td {
     text-align: center;
     color: var(--muted);
     padding: 28px 16px;
-    font-size: 0.9rem;
+    font-size: 1.5rem;
 }
 
 .empty-state {
     text-align: center;
     color: var(--muted);
     padding: 28px 16px;
-    font-size: 0.9rem;
+    font-size: 1rem;
 }
 
 .form-actions {
@@ -1345,13 +1380,13 @@ tr.category-row > td {
 }
 
 .atasan-toggle-title {
-    font-size: 1.05rem;
+    font-size: 1.65rem;
     font-weight: 700;
     line-height: 1.2;
 }
 
 .atasan-toggle-status {
-    font-size: 0.8rem;
+    font-size: 1.4rem;
     color: var(--muted);
 }
 
@@ -1365,7 +1400,7 @@ tr.category-row > td {
     background: #eff6ff;
     border: 1px solid #bfdbfe;
     color: var(--primary);
-    font-size: 0.75rem;
+    font-size: 1.35rem;
     font-weight: 600;
     white-space: nowrap;
 }
@@ -1424,7 +1459,7 @@ tr.category-row > td {
     background: #eff6ff;
     color: var(--text-light, var(--text-dark));
     font-family: inherit;
-    font-size: 0.85rem;
+    font-size: 1.45rem;
     font-weight: 600;
     cursor: pointer;
     transition: background 0.15s ease, border-color 0.15s ease;
@@ -1447,7 +1482,7 @@ tr.category-row > td {
     border-radius: 50%;
     background: linear-gradient(135deg, #60a5fa, #2563eb);
     color: #fff;
-    font-size: 0.8rem;
+    font-size: 1.4rem;
     font-weight: 700;
 }
 
@@ -1510,12 +1545,12 @@ tr.category-row > td {
 
 .empty-title {
     margin: 0;
-    font-size: 1.1rem;
+    font-size: 1.7rem;
 }
 
 .empty-text {
     margin: 0 0 14px;
-    font-size: 0.875rem;
+    font-size: 1.5rem;
     color: var(--muted);
     max-width: 320px;
 }
@@ -1639,7 +1674,7 @@ tr.category-row > td {
     min-height: 48px;
     box-sizing: border-box;
     padding: 10px 12px;
-    font-size: 1rem;
+    font-size: 1.6rem;
     font-family: inherit;
     color: inherit;
     background: var(--card-light);

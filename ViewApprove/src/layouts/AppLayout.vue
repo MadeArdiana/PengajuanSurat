@@ -91,15 +91,26 @@
           <AppIcon name="menu" :size="22" />
         </button>
         <div class="min-w-0 flex-1">
-          <p class="truncate text-base font-bold text-slate-900">{{ pageTitle }}</p>
-          <p class="hidden text-xs text-slate-500 sm:block">PT. BPR Bank Daerah Bangli &middot; portal pengajuan akses aplikasi</p>
+          <p class="truncate text-xl font-extrabold text-slate-900">{{ pageTitle }}</p>
+          <p class="hidden text-sm text-slate-500 sm:block">PT. BPR Bank Daerah Bangli &middot; portal pengajuan akses aplikasi</p>
         </div>
-        <span
-          class="hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold capitalize ring-1 ring-inset ring-slate-200 sm:inline-flex"
-        >
-          <span class="text-slate-500">Role</span>
-          <span class="text-slate-800">{{ auth.role }}</span>
-        </span>
+        <div class="hidden items-center gap-2 sm:flex">
+          <span class="flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700">
+            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-500 text-xs font-bold text-white">
+              {{ initials(auth.userName) }}
+            </span>
+            {{ auth.userName }}
+          </span>
+          <button
+            type="button"
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-500"
+            title="Keluar"
+            aria-label="Keluar dari aplikasi"
+            @click="logout"
+          >
+            <AppIcon name="logout" :size="18" />
+          </button>
+        </div>
       </header>
 
       <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">

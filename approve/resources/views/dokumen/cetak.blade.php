@@ -127,6 +127,9 @@
         .ttd-name { margin-top: 6px; text-decoration: underline; font-weight: 700; }
         .ttd-role { font-size: 10.5pt; margin-top: 2px; }
         .ttd-word { font-weight: 700; margin-bottom: 4px; }
+        .ttd-header { display: table; width: 100%; min-height: 42px; }
+        .ttd-header-row { display: table-row; }
+        .ttd-header-cell { display: table-cell; height: 21px; vertical-align: middle; }
         .ttd-date { font-size: 11pt; margin-bottom: 4px; }
         .ttd-instansi { font-size: 10.5pt; }
         .placeholder {
@@ -250,8 +253,14 @@
                             <div class="ttd-name">{{ $pengajuan->user->name }}</div>
                             <div class="ttd-role">{{ $pengajuan->user->jabatan ?: 'Pengaju' }}</div>
                         @elseif ($cell['t'] === 'direktur')
-                            <div class="ttd-word">Mengetahui,</div>
-                            <div class="ttd-instansi">{{ $kop['instansi'] }}</div>
+                            <div class="ttd-header">
+                                <div class="ttd-header-row">
+                                    <div class="ttd-header-cell"><span class="ttd-word">Mengetahui,</span></div>
+                                </div>
+                                <div class="ttd-header-row">
+                                    <div class="ttd-header-cell"><span class="ttd-instansi">{{ $kop['instansi'] }}</span></div>
+                                </div>
+                            </div>
                             @if ($direkturBarcode)
                                 <img class="barcode" src="{{ $direkturBarcode }}" alt="Barcode {{ $pengajuan->direktur?->name }}">
                             @else
@@ -260,7 +269,14 @@
                             <div class="ttd-name">{{ $pengajuan->direktur?->name ?? 'Direktur' }}</div>
                             <div class="ttd-role">{{ $pengajuan->direktur?->jabatan ?: 'Direktur' }}</div>
                         @else
-                            <div class="ttd-word">Menyetujui,</div>
+                            <div class="ttd-header">
+                                <div class="ttd-header-row">
+                                    <div class="ttd-header-cell"></div>
+                                </div>
+                                <div class="ttd-header-row">
+                                    <div class="ttd-header-cell"><span class="ttd-word">Menyetujui,</span></div>
+                                </div>
+                            </div>
                             @if ($atasanBarcodes->get($cell['m']->pivot->barcode))
                                 <img class="barcode" src="{{ $atasanBarcodes->get($cell['m']->pivot->barcode) }}" alt="Barcode {{ $cell['m']->name }}">
                             @else
@@ -296,8 +312,14 @@
                                 </div>
                             @elseif ($cell['t'] === 'direktur')
                                 <div class="ttd-col">
-                                    <div class="ttd-word">Mengetahui,</div>
-                                    <div class="ttd-instansi">{{ $kop['instansi'] }}</div>
+                                    <div class="ttd-header">
+                                        <div class="ttd-header-row">
+                                            <div class="ttd-header-cell"><span class="ttd-word">Mengetahui,</span></div>
+                                        </div>
+                                        <div class="ttd-header-row">
+                                            <div class="ttd-header-cell"><span class="ttd-instansi">{{ $kop['instansi'] }}</span></div>
+                                        </div>
+                                    </div>
                                     @if ($direkturBarcode)
                                         <img class="barcode" src="{{ $direkturBarcode }}" alt="Barcode {{ $pengajuan->direktur?->name }}">
                                     @else
@@ -308,7 +330,14 @@
                                 </div>
                             @else
                                 <div class="ttd-col">
-                                    <div class="ttd-word">Menyetujui,</div>
+                                    <div class="ttd-header">
+                                        <div class="ttd-header-row">
+                                            <div class="ttd-header-cell"></div>
+                                        </div>
+                                        <div class="ttd-header-row">
+                                            <div class="ttd-header-cell"><span class="ttd-word">Menyetujui,</span></div>
+                                        </div>
+                                    </div>
                                     @if ($atasanBarcodes->get($cell['m']->pivot->barcode))
                                         <img class="barcode" src="{{ $atasanBarcodes->get($cell['m']->pivot->barcode) }}" alt="Barcode {{ $cell['m']->name }}">
                                     @else

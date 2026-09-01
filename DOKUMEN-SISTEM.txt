@@ -1,0 +1,526 @@
+================================================================================
+                    SISTEM PENGAJUAN SURAT (PengajuanSurat)
+                    Dokumentasi Lengkap Alur & Fungsi
+================================================================================
+
+DAFTAR ISI
+----------
+1. Gambaran Umum Sistem
+2. Tech Stack
+3. Struktur Database
+4. Alur Sistem (End-to-End)
+5. Daftar Controller & Fungsi
+6. Hak Akses per Role
+7. API Endpoints
+8. Status Pengajuan
+9. Diagram Alur Persetujuan
+
+================================================================================
+1. GAMBARAN UMUM SISTEM
+================================================================================
+
+Sistem ini adalah aplikasi pengajuan surat akses aplikasi berbasis web.
+Pengguna (user) mengajukan permohonan akses ke beberapa sub-aplikasi,
+yang kemudian harus disetujui oleh minimal satu atasan, dan terakhir
+oleh direktur sebelum dokumen resmi dapat dicetak.
+
+Arsitektur:
+  - Backend : Laravel 12 (PHP 8.2) + MySQL 8 + Sanctum API
+  - Frontend: Vue 3 + Vite 7 + Tailwind CSS v4 (SPA)
+  - PDF     : barryvdh/laravel-dompdf (cetak dokumen surat)
+  - Auth    : Laravel Sanctum (token-based untuk SPA & API)
+
+================================================================================
+2. TECH STACK
+================================================================================
+
+| Layer       | Technology                    |
+|-------------|-------------------------------|
+| Backend     | Laravel 12, PHP 8.2           |
+| Database    | MySQL 8.0                     |
+| API Auth    | Laravel Sanctum               |
+| Frontend    | Vue 3 (Composition API)       |
+| Build Tool  | Vite 7                        |
+| CSS         | Tailwind CSS v4               |
+| PDF         | barryvdh/laravel-dompdf v3.1  |
+| Testing     | PHPUnit 11 (in-memory SQLite) |
+
+================================================================================
+3. STRUKTUR DATABASE
+================================================================================
+
+TABEL UTAMA:
+------------
+
+users
+  - id, name, username, nik, email, password, role (enum: user|atasan|direktur|admin)
+  - phone, nip, jabatan, departemen
+  - email_verified_at, remember_token, created_at, updated_at
+
+categories
+  - id, name (unique), description (nullable), created_at, updated_at
+
+apps
+  - id, category_id (FK -> categories), name, description, created_at, updated_at
+
+sub_apps
+  - id, app_id (FK -> apps), name, created_at, updated_at
+
+pengajuans
+  - id, user_id (FK -> users), direktur_id (FK -> users, nullable)
+  - status (enum: pending|awaiting_direksi|approved|rejected)
+  - catatan (text, nullable) — alasan penolakan
+  - approved_direksi_at (datetime, nullable)
+  - direktur_barcode (path file, nullable)
+  - user_signature (path file) — tanda tangan pengaju
+  - created_at, updated_at
+
+pengajuan_sub_app (pivot)
+  - pengajuan_id, sub_app_id, created_at, updated_at
+
+pengajuan_atasan (pivot)
+  - pengajuan_id, atasan_id
+  - approved_at (datetime, nullable)
+  - rejected_at (datetime, nullable)
+  - barcode (path file, nullable) — barcode tanda tangan atasan
+  - created_at, updated_at
+
+settings
+  - id, key, value — menyimpan data kop surat (kop.instansi, kop.alamat, dll)
+
+audit_logs
+  - id, event, auditable_type, auditable_id, old_values, new_values
+  - user_id, ip_address, user_agent, created_at
+
+RELATIONSHIPS:
+--------------
+  User         -> hasMany(Pengajuan)             [pengajuans]
+  User         -> belongsToMany(Pengajuan)       [pengajuansDiatasi] via pengajuan_atasan
+  Pengajuan    -> belongsTo(User)                [user] — pelapor
+  Pengajuan    -> belongsTo(User)                [direktur]
+  Pengajuan    -> belongsToMany(User)            [atasan] via pengajuan_atasan
+  Pengajuan    -> belongsToMany(SubApp)          [subApps] via pengajuan_sub_app
+  Category     -> hasMany(App)
+  App          -> belongsTo(Category)
+  App          -> hasMany(SubApp)
+  SubApp       -> belongsTo(App)
+
+================================================================================
+4. ALUR SISTEM (END-TO-END)
+================================================================================
+
+LANGKAH 1 — LOGIN
+------------------
+  User membuka aplikasi -> diarahkan ke halaman login.
+  Masukkan email + password -> sistem verifikasi -> redirect ke dashboard
+  berdasarkan role (user/atasan/direktur/admin).
+
+LANGKAH 2 — USER MENGKAJI PROFIL
+----------------------------------
+  Sebelum membuat pengajuan, profil harus lengkap:
+    - Username, NIK, NIP, Jabatan, Departemen, No. HP
+  Jika ada yang kosong -> redirect ke halaman profil dengan peringatan.
+
+LANGKAH 3 — USER MEMBUAT PENGAJUAN
+------------------------------------
+  1. Pilih minimal 1 atasan (dari daftar user role atasan).
+  2. Pilih minimal 1 sub-aplikasi (dikelompokkan per kategori -> per aplikasi).
+     - Bisa "Pilih semua" sub-app dalam satu aplikasi.
+     - Bisa cari aplikasi/sub-app via search box.
+  3. Upload tanda tangan pengaju (wajib, JPG/PNG/WebP, max 2MB).
+  4. Klik "Kirim Pengajuan".
+
+  Sistem menyimpan:
+    - Pengajuan baru dengan status = PENDING
+    - Relasi sub_app_ids ke pivot pengajuan_sub_app
+    - Relasi atasan_ids ke pivot pengajuan_atasan
+    - File tanda tangan ke storage (public/signature/)
+    - Log audit (pengajuan.created)
+
+LANGKAH 4 — ATASAN MELIHAT ANTRIAN
+-------------------------------------
+  Atasan login -> dashboard menampilkan daftar pengajuan dengan status PENDING
+  di mana atasan tersebut termasuk dalam daftar atasan yang ditunjuk.
+
+  Filter query:
+    - status = pending
+    - ada di pivot pengajuan_atasan
+    - approved_at IS NULL (belum menyetujui)
+
+LANGKAH 5 — ATASAN MENYETUJUI / MENOLAK
+-----------------------------------------
+  Setuju:
+    1. Klik "Tindakan" pada salah satu pengajuan.
+    2. Upload barcode tanda tangan (wajib, JPG/PNG/WebP, max 2MB).
+    3. Klik "Setujui".
+    4. Sistem menyimpan:
+       - approved_at = now() di pivot pengajuan_atasan
+       - barcode file ke storage (public/barcode/)
+       - Log audit (pengajuan.approved_atasan)
+    5. Jika SEMUA atasan sudah menyetujui -> status berubah ke AWAITING_DIREKSI.
+       Jika belum semua -> tetap PENDING, menunggu atasan lain.
+
+  Tolak:
+    1. Klik "Tindakan".
+    2. Pilih "Tolak" (tanpa upload barcode).
+    3. Isi catatan (opsional).
+    4. Klik "Tolak".
+    5. Sistem menyimpan:
+       - rejected_at = now() di pivot pengajuan_atasan
+       - status pengajuan = REJECTED (seluruh pengajuan ditolak)
+       - catatan (jika ada)
+       - Log audit (pengajuan.rejected_atasan)
+    6. Pengajuan hilang dari antrian semua atasan.
+
+  PENTING: Reject 1 atasan = batalkan seluruh pengajuan.
+
+LANGKAH 6 — DIREKTUR MELIHAT ANTRIAN
+--------------------------------------
+  Direktur login -> dashboard menampilkan pengajuan dengan status
+  AWAITING_DIREKSI (sudah disetujui semua atasan).
+
+LANGKAH 7 — DIREKTUR MENYETUJUI / MENOLAK
+-------------------------------------------
+  Setuju (Final):
+    1. Klik "Tindakan".
+    2. Upload barcode tanda tangan (wajib).
+    3. Klik "Setujui (Final)".
+    4. Sistem menyimpan:
+       - status = APPROVED
+       - direktur_id = id direktur yang menyetujui
+       - direktur_barcode = path file barcode
+       - approved_direksi_at = now()
+       - Log audit (pengajuan.approved_direktur)
+    5. Pengajuan selesai. Pengaju bisa mencetak dokumen surat.
+
+  Tolak:
+    1. Sama seperti atasan, tetapi tanpa barcode.
+    2. Status = REJECTED.
+
+LANGKAH 8 — PENGAJU MELIHAT DOKUMEN
+--------------------------------------
+  Jika status = APPROVED:
+    - Pengaju bisa klik "Lihat Dokumen" / "Cetak".
+    - Sistem generate PDF A4 via DomPDF:
+      - Kop surat dari settings (instansi, alamat, logo, etc).
+      - Tabel pengajuan (pelapor, aplikasi yang diminta).
+      - Tabel checklist (centang sub-app yang dipilih).
+      - Area tanda tangan (pengaju + semua atasan + direktur).
+      - Barcode dari file yang diupload masing-masing penandatangan.
+
+================================================================================
+5. DAFTAR CONTROLLER & FUNGSI
+================================================================================
+
+--- BACKEND CONTROLLERS (Laravel Blade Views) ---
+
+5.1 Auth/AuthController
+    Fungsi: Autentikasi pengguna (login, register, logout)
+    - showLogin()        -> tampilkan form login
+    - login(Request)      -> proses login, redirect per role
+    - showRegister()      -> tampilkan form register
+    - register(Request)   -> proses registrasi
+    - logout()            -> logout, redirect ke login
+    - homeFor(User)       -> helper: tentukan redirect URL per role
+
+5.2 ProfileController
+    Fungsi: Edit profil pengguna
+    - edit()              -> tampilkan form edit profil
+    - update(Request)     -> simpan perubahan profil
+
+5.3 User/PengajuanController
+    Fungsi: CRUD pengajuan untuk role user
+    - index()             -> dashboard user, daftar semua pengajuan saya
+    - create()            -> form buat pengajuan baru (cek profil lengkap)
+    - store(Request)      -> simpan pengajuan baru (pilih atasan + sub-apps + tanda tangan)
+    - show(Pengajuan)     -> detail pengajuan (hanya milik sendiri)
+
+5.4 Atasan/PengajuanController
+    Fungsi: Persetujuan atasan
+    - index()             -> daftar pengajuan pending yang perlu persetujuan
+    - store(Request, Pengajuan) -> setujui atau tolak pengajuan
+
+5.5 Direktur/PengajuanController
+    Fungsi: Persetujuan final direktur
+    - index()             -> daftar pengajuan awaiting_direksi
+    - store(Request, Pengajuan) -> setujui atau tolak pengajuan
+
+5.6 Admin/AppController
+    Fungsi: CRUD aplikasi dan sub-aplikasi
+    - index()             -> daftar semua kategori + aplikasi
+    - create()            -> form tambah aplikasi
+    - store(Request)      -> simpan aplikasi baru
+    - edit(App)           -> form edit aplikasi
+    - update(Request, App) -> update aplikasi
+    - destroy(App)        -> hapus aplikasi + sub-apps
+    - storeSubApp(Request, App) -> tambah sub-aplikasi
+    - destroySubApp(SubApp)     -> hapus sub-aplikasi
+
+5.7 Admin/CategoryController
+    Fungsi: CRUD kategori aplikasi
+    - index()             -> daftar semua kategori
+    - create()            -> form tambah kategori
+    - store(Request)      -> simpan kategori baru
+    - edit(Category)      -> form edit kategori
+    - update(Request, Category) -> update kategori
+    - destroy(Category)   -> hapus kategori (jika tidak ada aplikasi)
+
+5.8 Admin/KopSuratController
+    Fungsi: Pengaturan kop surat
+    - edit()              -> tampilkan form kop surat
+    - update(Request)     -> simpan pengaturan kop surat
+
+5.9 DokumenController
+    Fungsi: Generate PDF dokumen surat
+    - show(Pengajuan)     -> generate & tampilkan PDF (status harus approved)
+
+--- API CONTROLLERS (JSON, prefix /api/v1) ---
+
+5.10 Api/AuthController
+    - login()             -> POST /api/v1/login, return token
+    - logout()            -> POST /api/v1/logout
+    - me()                -> GET /api/v1/me
+
+5.11 Api/ProfileController
+    - show()              -> GET /api/v1/profile
+    - update()            -> PUT /api/v1/profile
+
+5.12 Api/Admin/DashboardController
+    - stats()             -> GET /api/v1/admin/stats (statistik dashboard)
+
+5.13 Api/Admin/UserController
+    - index()             -> GET /api/v1/admin/users (daftar semua user)
+    - store()             -> POST /api/v1/admin/users (buat user baru)
+    - update(User)        -> PUT /api/v1/admin/users/{user}
+    - destroy(User)       -> DELETE /api/v1/admin/users/{user}
+
+5.14 Api/Admin/CategoryController
+    - index()             -> GET /api/v1/admin/categories
+    - store()             -> POST /api/v1/admin/categories
+    - update(Category)    -> PUT /api/v1/admin/categories/{category}
+    - destroy(Category)   -> DELETE /api/v1/admin/categories/{category}
+
+5.15 Api/Admin/AppController
+    - index()             -> GET /api/v1/admin/apps
+    - store()             -> POST /api/v1/admin/apps
+    - update(App)         -> PUT /api/v1/admin/apps/{app}
+    - destroy(App)        -> DELETE /api/v1/admin/apps/{app}
+    - storeSubApp(App)    -> POST /api/v1/admin/apps/{app}/sub-apps
+    - destroySubApp(SubApp) -> DELETE /api/v1/admin/sub-apps/{subApp}
+
+5.16 Api/Admin/KopSuratController
+    - show()              -> GET /api/v1/admin/kop-surat
+    - update()            -> POST /api/v1/admin/kop-surat
+
+5.17 Api/Admin/PengajuanController
+    - index()             -> GET /api/v1/admin/pengajuans (lihat semua pengajuan)
+
+5.18 Api/Admin/AuditLogController
+    - index()             -> GET /api/v1/admin/audit-logs (riwayat aktivitas)
+
+5.19 Api/User/PengajuanController
+    - index()             -> GET /api/v1/user/pengajuans
+    - options()           -> GET /api/v1/user/pengajuans/options (data kategori/aplikasi)
+    - store()             -> POST /api/v1/user/pengajuans
+    - show(Pengajuan)     -> GET /api/v1/user/pengajuans/{pengajuan}
+    - dokumen(Pengajuan)  -> GET /api/v1/user/pengajuans/{pengajuan}/dokumen (PDF)
+
+5.20 Api/Atasan/PengajuanController
+    - index()             -> GET /api/v1/atasan/pengajuans
+    - store(Pengajuan)    -> POST /api/v1/atasan/pengajuans/{pengajuan}/approve
+
+5.21 Api/Direktur/PengajuanController
+    - index()             -> GET /api/v1/direktur/pengajuans
+    - store(Pengajuan)    -> POST /api/v1/direktur/pengajuans/{pengajuan}/approve
+
+================================================================================
+6. HAK AKSES PER ROLE
+================================================================================
+
+ROLE: USER (Pengaju)
+---------------------
+  [ ] Login / Logout
+  [ ] Lihat dashboard (daftar pengajuan saya)
+  [ ] Edit profil sendiri
+  [ ] Buat pengajuan baru
+      - Pilih atasan (minimal 1)
+      - Pilih sub-aplikasi (minimal 1)
+      - Upload tanda tangan (wajib)
+  [ ] Lihat detail pengajuan sendiri
+  [ ] Lihat/cetak dokumen surat (jika status = approved)
+  [X] Tidak bisa menyetujui/menolak pengajuan
+  [X] Tidak bisa mengelola user/aplikasi/kategori
+
+ROLE: ATASAN (Pemberi Persetujuan 1)
+--------------------------------------
+  [ ] Login / Logout
+  [ ] Lihat dashboard (pengajuan pending yang ditujukan untuk saya)
+  [ ] Lihat detail pengajuan
+  [ ] Setujui pengajuan (wajib upload barcode tanda tangan)
+  [ ] Tolak pengajuan (catatan opsional)
+  [ ] Edit profil sendiri
+  [X] Tidak bisa membuat pengajuan
+  [X] Tidak bisa mengelola user/aplikasi/kategori
+
+ROLE: DIREKTUR (Persetujuan Final)
+------------------------------------
+  [ ] Login / Logout
+  [ ] Lihat dashboard (pengajuan awaiting_direksi)
+  [ ] Lihat detail pengajuan
+  [ ] Setujui pengajuan (wajib upload barcode, ini keputusan final)
+  [ ] Tolak pengajuan (catatan opsional)
+  [ ] Edit profil sendiri
+  [X] Tidak bisa membuat pengajuan
+  [X] Tidak bisa mengelola user/aplikasi/kategori
+
+ROLE: ADMIN (Pengelola Sistem)
+--------------------------------
+  [ ] Login / Logout
+  [ ] Lihat dashboard admin
+  [ ] Kelola Kategori Aplikasi (CRUD)
+      - Tambah, edit, hapus kategori
+      - Hapus hanya jika tidak ada aplikasi terkait
+  [ ] Kelola Aplikasi (CRUD)
+      - Tambah, edit, hapus aplikasi
+      - Pilih kategori untuk aplikasi
+  [ ] Kelola Sub-Aplikasi
+      - Tambah/hapus sub-app dalam aplikasi
+  [ ] Kelola Pengguna (CRUD)
+      - Tambah, edit, hapus user (semua role)
+      - Tidak bisa hapus akun sendiri
+      - Tidak bisa ganti role/email sendiri
+      - Tidak bisa hapus user yang punya riwayat pengajuan
+  [ ] Kelola Kop Surat
+      - Edit instansi, alamat, telepon, email, website, kota, logo
+  [ ] Lihat Semua Pengajuan
+  [ ] Lihat Audit Logs (riwayat aktivitas semua user)
+  [ ] Lihat/cetak dokumen surat
+  [X] Tidak bisa menyetujui/menolak pengajuan
+
+================================================================================
+7. API ENDPOINTS
+================================================================================
+
+PUBLIC:
+  POST   /api/v1/login
+
+AUTHENTICATED (Sanctum):
+  POST   /api/v1/logout
+  GET    /api/v1/me
+  GET    /api/v1/profile
+  PUT    /api/v1/profile
+
+ADMIN (role:admin):
+  GET    /api/v1/admin/stats
+  GET    /api/v1/admin/users
+  POST   /api/v1/admin/users
+  PUT    /api/v1/admin/users/{user}
+  DELETE /api/v1/admin/users/{user}
+  GET    /api/v1/admin/categories
+  POST   /api/v1/admin/categories
+  PUT    /api/v1/admin/categories/{category}
+  DELETE /api/v1/admin/categories/{category}
+  GET    /api/v1/admin/apps
+  POST   /api/v1/admin/apps
+  PUT    /api/v1/admin/apps/{app}
+  DELETE /api/v1/admin/apps/{app}
+  POST   /api/v1/admin/apps/{app}/sub-apps
+  DELETE /api/v1/admin/sub-apps/{subApp}
+  GET    /api/v1/admin/kop-surat
+  POST   /api/v1/admin/kop-surat
+  GET    /api/v1/admin/pengajuans
+  GET    /api/v1/admin/audit-logs
+
+USER (role:user):
+  GET    /api/v1/user/pengajuans
+  GET    /api/v1/user/pengajuans/options
+  POST   /api/v1/user/pengajuans
+  GET    /api/v1/user/pengajuans/{pengajuan}
+  GET    /api/v1/user/pengajuans/{pengajuan}/dokumen
+
+ATASAN (role:atasan):
+  GET    /api/v1/atasan/pengajuans
+  POST   /api/v1/atasan/pengajuans/{pengajuan}/approve
+
+DIREKTUR (role:direktur):
+  GET    /api/v1/direktur/pengajuans
+  POST   /api/v1/direktur/pengajuans/{pengajuan}/approve
+
+================================================================================
+8. STATUS PENGAJUAN
+================================================================================
+
+  pending          -> Menunggu persetujuan atasan
+  awaiting_direksi -> Semua atasan setuju, menunggu direktur
+  approved         -> Disetujui oleh direktur (final)
+  rejected         -> Ditolak oleh atasan atau direktur
+
+TRANSISI STATUS:
+  [User Submit]       -> pending
+  [Atasan Approve]    -> pending (jika belum semua)
+                      -> awaiting_direksi (jika semua atasan sudah approve)
+  [Atasan Reject]     -> rejected (langsung, 1 reject = batalkan semua)
+  [Direktur Approve]  -> approved (final)
+  [Direktur Reject]   -> rejected
+
+Label pada UI:
+  pending          = "Menunggu Atasan"
+  awaiting_direksi = "Disetujui Semua Atasan, Menunggu Direktur"
+  approved         = "Disetujui"
+  rejected         = "Ditolak"
+
+================================================================================
+9. DIAGRAM ALUR PERSETUJUAN
+================================================================================
+
+  +-----------+
+  |   USER    |
+  |  Submit   |
+  +-----+-----+
+        |
+        v
+  +-----+-----+
+  |  PENDING   |  <-- Menunggu semua atasan menyetujui
+  +-----+-----+
+        |
+        +--[Atasan 1 Approve]--> pivot: approved_at = now()
+        +--[Atasan 2 Approve]--> pivot: approved_at = now()
+        +--[Atasan N Approve]--> pivot: approved_at = now()
+        |
+        +-- Semua setuju? --+
+        |                   |
+        |  NO               |  YES
+        |  (tetap pending)  |
+        v                   v
+  +-----------+     +------------------+
+  |  PENDING  |     | AWAITING_DIREKSI |
+  +-----------+     +--------+---------+
+                           |
+                           +--[Direktur Approve]--> status = APPROVED
+                           |                        direktur_id = ...
+                           |                        direktur_barcode = ...
+                           |
+                           +--[Direktur Reject]---> status = REJECTED
+                           |
+                           v
+                    +-----------+
+                    | APPROVED  |  <-- Pengaju bisa cetak dokumen
+                    +-----------+
+
+  ATAU (jika ada reject):
+
+  [Atasan Reject] ----> status = REJECTED (langsung)
+  [Direktur Reject] -> status = REJECTED
+
+  Catatan:
+  - Barcode wajib diupload saat approve (atasan & direktur)
+  - Catatan hanya diisi saat reject (opsional)
+  - Reject 1 atasan = batalkan SELURUH pengajuan
+  - Setelah approved, dokumen PDF bisa dicetak dengan:
+    * Kop surat dari settings
+    * Tabel pengajuan + checklist
+    * Tanda tangan + barcode semua penandatangan
+
+================================================================================
+                          END OF DOCUMENT
+================================================================================
